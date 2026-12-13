@@ -1,0 +1,9 @@
+*
+!app/
+!alembic.ini
+!migrations/
+!requirements.txt
+!web/
+!certs/root.crt
+**/__pycache__
+**/*.pyc

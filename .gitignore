@@ -1,0 +1,17 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.pyc
+*.log
+*.pem
+*.crt
+*.db
+.idea/
+!certs/root.crt
+web/*
+!web/.gitkeep
+afinanote-amvera.zip

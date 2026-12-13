@@ -1,0 +1,12 @@
+FROM node:24-bookworm-slim AS build
+WORKDIR /src
+ENV NEXT_TELEMETRY_DISABLED=1
+COPY --from=frontend package.json package-lock.json ./
+RUN npm ci --no-audit --no-fund
+COPY --from=frontend app app
+COPY --from=frontend public public
+COPY --from=frontend next.config.ts tsconfig.json postcss.config.mjs ./
+RUN npm run build
+FROM backend
+COPY --from=build /src/out /srv/web
+
