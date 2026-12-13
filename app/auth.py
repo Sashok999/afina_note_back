@@ -27,10 +27,9 @@ def connection():
 DB = Annotated[DBSession, Depends(connection)]
 
 
-def current(db: DB, token: Annotated[str | None, Security(cookie)]):
-    denied = HTTPException(401, "Войдите в аккаунт.")
+def optional_session(db: DB, token: Annotated[str | None, Security(cookie)]):
     if not token:
-        raise denied
+        return None
     try:
         data = jwt.decode(
             token,
@@ -39,11 +38,25 @@ def current(db: DB, token: Annotated[str | None, Security(cookie)]):
             options={"require": ["exp", "sub", "jti"]},
         )
     except jwt.InvalidTokenError:
-        raise denied
+        return None
     login = db.get(Login, data["jti"])
     if not login or login.user_id != data["sub"] or login.expires <= datetime.now(UTC):
-        raise denied
+        return None
     return login
+
+
+OptionalSession = Annotated[Login | None, Depends(optional_session)]
+
+
+@router.get("/session")
+def session_status(session: OptionalSession) -> dict[str, bool]:
+    return {"authenticated": session is not None}
+
+
+def current(session: OptionalSession):
+    if session is None:
+        raise HTTPException(401, "Войдите в аккаунт.")
+    return session
 
 
 AccountSession = Annotated[Login, Depends(current)]

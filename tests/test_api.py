@@ -30,6 +30,24 @@ def create(client):
     return base + "/" + res.json()["id"]
 
 
+def test_start_page_session(client):
+    url = "/api/auth/session"
+    guest = client.get(url)
+    assert guest.status_code == 200
+    assert guest.json() == {"authenticated": False}
+    assert "no-store" in guest.headers["cache-control"]
+    assert client.get(base).status_code == 401
+    register(client)
+    token = client.cookies["afina"]
+    assert client.get(url).json() == {"authenticated": True}
+    assert client.post("/api/auth/logout").status_code == 204
+    for stale in (token, "invalid"):
+        client.cookies.set("afina", stale, path="/api")
+        assert client.get(url).json() == {"authenticated": False}
+        assert client.get("/api/auth/me").status_code == 401
+        assert client.get(base).status_code == 401
+
+
 def test_auth(client):
     credentials = register(client)
     assert client.get("/api/auth/me").json() == {"email": credentials["email"]}
